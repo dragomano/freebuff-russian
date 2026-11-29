@@ -84,6 +84,10 @@ function injectTranslator(DICT, OPTS) {
     if ((m = /^(\d+)[-‑–]day streak$/.exec(t))) {
       return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней') + ' подряд'
     }
+    // Карточка награды: «30 Day streak» (заглавная «Day», число — отдельный узел).
+    if ((m = /^(\d+) [Dd]ay streak$/.exec(t))) {
+      return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней') + ' подряд'
+    }
     // Alt картинки-обложки шаринга серии: «14 days in a row on Freebuff».
     if ((m = /^(\d+) days? in a row on Freebuff$/.exec(t))) {
       return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней') + ' подряд в Freebuff'
@@ -91,6 +95,10 @@ function injectTranslator(DICT, OPTS) {
     // Прогресс до награды: «963 XP to go».
     if ((m = /^([\d,.]+) XP to go$/.exec(t))) {
       return 'осталось ' + m[1] + ' XP'
+    }
+    // Прогресс до награды в днях: «16 days to go».
+    if ((m = /^(\d+) days? to go$/.exec(t))) {
+      return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней') + ' до цели'
     }
     if ((m = /^(\d+) per day$/.exec(t))) return m[1] + ' в день'
     if ((m = /^(\d+) days? left$/i.exec(t))) {
@@ -375,6 +383,12 @@ function injectTranslator(DICT, OPTS) {
         m[2] + ' из ' + m[3] + ' ' + plural(+m[3], 'дня', 'дней', 'дней') +
         ' на этой неделе' + (m[4] ? ', сегодня пока не засчитано' : '')
     }
+    // Та же подсказка, когда серии ещё нет: «Start a streak, 0 of 7 days ...».
+    if ((m = /^Start a streak, (\d+) of (\d+) days this week(, today not counted yet)?$/.exec(t))) {
+      return 'Начните серию: ' + m[1] + ' из ' + m[2] + ' ' +
+        plural(+m[2], 'дня', 'дней', 'дней') +
+        ' на этой неделе' + (m[3] ? ', сегодня пока не засчитано' : '')
+    }
     // «Downloading Freebuff 0.0.206»
     if ((m = /^Downloading (.+)$/.exec(t))) return 'Загрузка ' + m[1]
     if (t === "Don't see your app?" || t === 'Don’t see your app?') {
@@ -532,6 +546,17 @@ function injectTranslator(DICT, OPTS) {
       if (isSkipped(textNode)) continue
       const raw = textNode.nodeValue
       if (!raw || !/\S/.test(raw)) continue
+      // Заголовок серии: число вынесено в отдельный sr-only span, поэтому
+      // видимый узел — только «Day Streak!». Форму (день/дня/дней) берём
+      // из числа в родителе: «14 Дней подряд!».
+      if (raw.trim() === 'Day Streak!') {
+        const parentText = (textNode.parentNode && textNode.parentNode.textContent) || ''
+        const count = parseInt(parentText, 10)
+        if (count > 0) {
+          textNode.nodeValue = plural(count, 'День подряд!', 'Дня подряд!', 'Дней подряд!')
+          continue
+        }
+      }
       const translated = translate(raw)
       if (translated === null) {
         const merged = mergeSiblings(nodes, i, budget)
