@@ -1,0 +1,16 @@
+{
+  "name": "freebuff-russian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Скрипт локализации Freebuff Desktop (EN -> RU). Запускается после каждого обновления приложения.",
+  "type": "module",
+  "scripts": {
+    "localize": "node localize.mjs",
+    "dry-run": "node localize.mjs --dry-run",
+    "scan": "node localize.mjs --scan",
+    "restore": "node localize.mjs --restore"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
