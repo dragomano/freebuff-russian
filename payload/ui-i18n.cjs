@@ -118,6 +118,22 @@ function injectTranslator(DICT, OPTS) {
     if ((m = /^(\d+) hours a day$/.exec(t))) {
       return m[1] + ' ' + plural(+m[1], 'час', 'часа', 'часов') + ' в день'
     }
+    // Тарифная сетка: «5 hours refilled daily», «20 hours monthly bonus».
+    if ((m = /^(\d+) hours refilled daily$/.exec(t))) {
+      return m[1] + ' ' + plural(+m[1], 'час', 'часа', 'часов') + ' в день'
+    }
+    if ((m = /^(\d+) hours monthly bonus$/.exec(t))) {
+      return m[1] + ' ' + plural(+m[1], 'час', 'часа', 'часов') + ' бонусом в месяц'
+    }
+    // Звёзды на GitHub: «14 411 stars on GitHub».
+    if ((m = /^([\d\s,.]+) stars on GitHub$/.exec(t))) {
+      const n = parseInt(m[1].replace(/[^\d]/g, ''), 10)
+      return m[1].trim() + ' ' + plural(n, 'звезда', 'звезды', 'звёзд') + ' на GitHub'
+    }
+    // Подпись модели на странице тарифов: «Claude Haiku 5.5 · 100k context».
+    if ((m = /^(.+) · (\d+)k context$/.exec(t))) {
+      return m[1] + ' · контекст ' + m[2] + 'k'
+    }
     // «20 hours wallet bonus each month, not rolled over»
     if ((m = /^(\d+) hours wallet bonus each month, not rolled over$/.exec(t))) {
       return 'Бонус ' + m[1] + ' ' + plural(+m[1], 'час', 'часа', 'часов') +
@@ -160,6 +176,18 @@ function injectTranslator(DICT, OPTS) {
     if ((m = /^Model: (.+)$/.exec(t))) {
       return 'Модель: ' + (hasOwn(DICT, m[1]) ? DICT[m[1]] : m[1])
     }
+    // Автоархивация облачных чатов: значение приходит отдельным узлом,
+    // поэтому подпись переводим правилом, а не точным ключом.
+    if ((m = /^Auto-archive cloud chats after: (.+)$/.exec(t))) {
+      const inner = hasOwn(DICT, m[1]) ? DICT[m[1]] : (translate(m[1]) || m[1])
+      return 'Автоархивация облачных чатов: ' + inner
+    }
+    // Строка уведомлений: «Buffy reminders Buffy could not run» — метка
+    // и статус склеены в один текстовый узел.
+    if ((m = /^Buffy reminders (.+)$/.exec(t))) {
+      const inner = hasOwn(DICT, m[1]) ? DICT[m[1]] : (translate(m[1]) || m[1])
+      return 'Напоминания от Buffy: ' + inner
+    }
     // Где выполняется чат: «Run location: Cloud».
     if ((m = /^Run location: (.+)$/.exec(t))) {
       return 'Запуск: ' + (hasOwn(DICT, m[1]) ? DICT[m[1]] : (translate(m[1]) || m[1]))
@@ -180,6 +208,14 @@ function injectTranslator(DICT, OPTS) {
     if ((m = /^([\d.,]+) \$ for ([\d.,]+) hours?$/.exec(t))) {
       const hours = parseInt(m[2].replace(/[^\d]/g, ''), 10)
       return m[1] + ' $ за ' + m[2] + ' ' + plural(hours, 'час', 'часа', 'часов')
+    }
+    // Автопополнение: «Charges your card 25 $ for 550 hours automatically ...».
+    if ((m = /^Charges your card ([\d.,]+) \$ for ([\d.,]+) hours automatically when your hours run low \(under ([\d.,]+) hours\), with (\d+)% extra\. Separate from your plan\.$/.exec(t))) {
+      const hours = parseInt(m[2].replace(/[^\d]/g, ''), 10)
+      const low = parseInt(m[3].replace(/[^\d]/g, ''), 10)
+      return 'Автоматически списывает с карты ' + m[1] + ' $ за ' + m[2] + ' ' +
+        plural(hours, 'час', 'часа', 'часов') + ', когда остаётся меньше ' + m[3] + ' ' +
+        plural(low, 'часа', 'часов', 'часов') + ', с бонусом ' + m[4] + '%. Отдельно от тарифа.'
     }
     // Серия: «Day 2: today», «Day 1: done», «Day 3».
     if ((m = /^Day (\d+): today$/.exec(t))) return 'День ' + m[1] + ': сегодня'
@@ -567,8 +603,13 @@ function injectTranslator(DICT, OPTS) {
         collect(raw)
         continue
       }
-      const trimmed = raw.replace(/\s+/g, ' ').trim()
-      textNode.nodeValue = trimmed === raw ? translated : raw.replace(trimmed, translated)
+      // Сохраняем пробелы по краям узла, но не полагаемся на посимвольную
+      // замену: внутри текста бывают неразрывные пробелы (&nbsp;), которые
+      // нормализация превращает в обычные, и raw.replace() тогда не находит
+      // совпадения — перевод молча терялся бы.
+      const lead = /^\s*/.exec(raw)[0]
+      const trail = /\s*$/.exec(raw)[0]
+      textNode.nodeValue = lead + translated + trail
     }
   }
 
