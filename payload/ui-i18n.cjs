@@ -431,6 +431,16 @@ function injectTranslator(DICT, OPTS) {
       return 'Не нашли нужное приложение?'
     }
     if ((m = /^Search (\d[\d,. ]*\+?) more$/.exec(t))) return 'Найти ещё ' + m[1]
+    // Импорт настроек: «Review 1 item», «Import 1 item?», «1 imported».
+    if ((m = /^Review (\d+) items?$/.exec(t))) {
+      return 'Проверить ' + m[1] + ' ' + plural(+m[1], 'элемент', 'элемента', 'элементов')
+    }
+    if ((m = /^Import (\d+) items?\?$/.exec(t))) {
+      return 'Импортировать ' + m[1] + ' ' + plural(+m[1], 'элемент', 'элемента', 'элементов') + '?'
+    }
+    if ((m = /^(\d+) imported$/.exec(t))) {
+      return 'Импортировано: ' + m[1]
+    }
     // Метки проектов и чатов — имя проекта остаётся как есть.
     if ((m = /^Collapse (.+)$/.exec(t))) {
       return 'Свернуть ' + (hasOwn(DICT, m[1]) ? DICT[m[1]] : (translate(m[1]) || m[1]))
