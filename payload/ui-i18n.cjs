@@ -130,6 +130,10 @@ function injectTranslator(DICT, OPTS) {
       const n = parseInt(m[1].replace(/[^\d]/g, ''), 10)
       return m[1].trim() + ' ' + plural(n, 'звезда', 'звезды', 'звёзд') + ' на GitHub'
     }
+    // Discord: «23,000+ people and the team» — число приходит из шаблона.
+    if ((m = /^([\d][\d,.\s]*\+?) people and the team$/.exec(t))) {
+      return m[1].replace(/,/g, ' ') + ' участников и команда'
+    }
     // Подпись модели на странице тарифов: «Claude Haiku 5.5 · 100k context».
     if ((m = /^(.+) · (\d+)k context$/.exec(t))) {
       return m[1] + ' · контекст ' + m[2] + 'k'
