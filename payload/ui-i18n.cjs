@@ -92,9 +92,87 @@ function injectTranslator(DICT, OPTS) {
     if ((m = /^(\d+) days? in a row on Freebuff$/.exec(t))) {
       return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней') + ' подряд в Freebuff'
     }
+    // Задание серии: «30 days in a row» (число приходит отдельным узлом).
+    if ((m = /^(\d+) days in a row$/.exec(t))) {
+      return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней') + ' подряд'
+    }
     // Прогресс до награды: «963 XP to go».
     if ((m = /^([\d,.]+) XP to go$/.exec(t))) {
       return 'осталось ' + m[1] + ' XP'
+    }
+    // Кнопка получения награды: «Earn 100 XP».
+    if ((m = /^Earn ([\d,.]+) XP$/.exec(t))) {
+      return 'Получить ' + m[1] + ' XP'
+    }
+    // Мокап карточки Product Hunt: «▲ Upvote (24)».
+    if ((m = /^▲ Upvote \(([\d,.]+)\)$/.exec(t))) {
+      return '▲ Голосов: ' + m[1]
+    }
+    // Детали компаньона: «Old Buff unlocks at 125 XP».
+    if ((m = /^(.+) unlocks at ([\d,.]+) XP$/.exec(t))) {
+      return m[1] + ' открывается на ' + m[2] + ' XP'
+    }
+    // Закрытый компаньон: «Old Buff, locked, 125 XP».
+    if ((m = /^(.+), locked, ([\d,.]+) XP$/.exec(t))) {
+      return m[1] + ', заблокирован, ' + m[2] + ' XP'
+    }
+    // «Progress to Old Buff»
+    if ((m = /^Progress to (.+)$/.exec(t))) {
+      return 'Прогресс: ' + (hasOwn(DICT, m[1]) ? DICT[m[1]] : m[1])
+    }
+    // «0 of 125 XP. Grumpy grandpa, soft inside.»
+    if ((m = /^([\d,.]+) of ([\d,.]+) XP\. (.+)\.$/.exec(t))) {
+      const trait = hasOwn(DICT, m[3]) ? DICT[m[3]] : m[3]
+      return m[1] + ' из ' + m[2] + ' XP. ' + trait + '.'
+    }
+    if ((m = /^You just unlocked (.+)!$/.exec(t))) {
+      return 'Вы только что открыли ' + (hasOwn(DICT, m[1]) ? DICT[m[1]] : m[1]) + '!'
+    }
+    if ((m = /^You reached ([\d,.]+) XP\.$/.exec(t))) {
+      return 'Вы достигли ' + m[1] + ' XP.'
+    }
+    if ((m = /^You reached ([\d,.]+) XP\. (.+) is yours to keep\.$/.exec(t))) {
+      return 'Вы достигли ' + m[1] + ' XP. ' + m[2] + ' теперь ваш.'
+    }
+    // Карты в кошельке: «Visa ending 1234», «Expires 05/28».
+    if ((m = /^(.+) ending (\d{4})$/.exec(t))) {
+      return m[1] + ' •••• ' + m[2]
+    }
+    if ((m = /^Expires (\d{2}\/\d{2})$/.exec(t))) {
+      return 'Действует до ' + m[1]
+    }
+    // Строка хука в списке: «Before terminal commands».
+    if ((m = /^(Before|After) (any tool|terminal commands|file changes|file edits|file writes|file reads)$/.exec(t))) {
+      const tool = {
+        'any tool': 'любого инструмента',
+        'terminal commands': 'команд терминала',
+        'file changes': 'изменений файлов',
+        'file edits': 'правок файлов',
+        'file writes': 'записи файлов',
+        'file reads': 'чтения файлов',
+      }[m[2]]
+      return (m[1] === 'Before' ? 'До ' : 'После ') + tool
+    }
+    // Бейдж хука: «30 s timeout».
+    if ((m = /^(\d+) s timeout$/.exec(t))) {
+      return 'Таймаут: ' + m[1] + ' с'
+    }
+    // Переключатель и кнопка удаления в списке хуков.
+    if ((m = /^Run hook: (.+)$/.exec(t))) return 'Запускать хук: ' + (translate(m[1]) || m[1])
+    if ((m = /^(Remove|Confirm remove) hook: (.+)$/.exec(t))) {
+      return (m[1] === 'Confirm remove' ? 'Подтвердить удаление хука: ' : 'Удалить хук: ') +
+        (translate(m[2]) || m[2])
+    }
+    // Предупреждение о лимите: «… turn on Legacy mode in Settings → General …».
+    if ((m = /^To keep going, turn on Legacy mode in Settings → General and pick (.+)\.$/.exec(t))) {
+      const pick = m[1] === 'another model' ? 'другую модель' :
+        m[1] === 'a model with a lower multiplier' ? 'модель с меньшим множителем' : m[1]
+      return 'Чтобы продолжить, включите классический режим в «Настройки → Общие» и выберите ' + pick + '.'
+    }
+    if ((m = /^Pick (.+) to keep going\.$/.exec(t))) {
+      const pick = m[1] === 'another model' ? 'другую модель' :
+        m[1] === 'a model with a lower multiplier' ? 'модель с меньшим множителем' : m[1]
+      return 'Выберите ' + pick + ', чтобы продолжить.'
     }
     // Прогресс до награды в днях: «16 days to go».
     if ((m = /^(\d+) days? to go$/.exec(t))) {
@@ -105,6 +183,45 @@ function injectTranslator(DICT, OPTS) {
       return 'осталось ' + m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней')
     }
     if ((m = /^(\d+) days?$/.exec(t))) return m[1] + ' ' + plural(+m[1], 'день', 'дня', 'дней')
+    // --- Freebuff Wrapped (итоги года) -----------------------------------
+    // Год и число в туре вынесены в отдельные узлы, поэтому подписи пишем
+    // правилами: React отдаёт «Your », «2026», « Wrapped» отдельными текстами,
+    // а при склейке (mergeSiblings) приходит «Your 2026 Wrapped».
+    if ((m = /^Your (\d{4}) Wrapped unlocks at$/.exec(t))) {
+      return 'Итоги ' + m[1] + ' откроются через'
+    }
+    if ((m = /^Your (\d{4}) Wrapped$/.exec(t))) return 'Ваши итоги ' + m[1]
+    if ((m = /^Your (\d{4}) in Freebuff$/.exec(t))) return 'Ваш ' + m[1] + ' в Freebuff'
+    if ((m = /^Share your (\d{4})$/.exec(t))) return 'Поделиться итогами ' + m[1]
+    // Обратный отсчёт до разблокировки: «You have 2 so far».
+    if ((m = /^You have ([\d,.]+) so far$/.exec(t))) return 'Пока что у вас ' + m[1]
+    // Подпись под картой активности: «20 active days».
+    if ((m = /^(\d+) active days?$/.exec(t))) {
+      return m[1] + ' ' + plural(+m[1], 'активный день', 'активных дня', 'активных дней')
+    }
+    // Сравнение объёма: «That is about 200 novels of text».
+    if ((m = /^That is about ([\d,.]+) novels? of text$/.exec(t))) {
+      const n = parseInt(m[1].replace(/[^\d]/g, ''), 10)
+      return 'Это примерно ' + m[1].replace(/,/g, ' ') + ' ' +
+        plural(n, 'роман', 'романа', 'романов') + ' текста'
+    }
+    // Доля работы по времени суток: «Of work in the morning».
+    if ((m = /^Of work (at night|in the morning|in the afternoon|in the evening)$/.exec(t))) {
+      const when = {
+        'at night': 'ночью',
+        'in the morning': 'утром',
+        'in the afternoon': 'днём',
+        'in the evening': 'вечером',
+      }[m[1]]
+      return 'Доля работы ' + when
+    }
+    // Место в топе: «Top 38%».
+    if ((m = /^Top (\d+)%$/.exec(t))) return 'Топ ' + m[1] + '%'
+    // Время в 12-часовом формате: «6 AM», «11 PM», «12 AM».
+    if ((m = /^(\d{1,2}) (AM|PM)$/.exec(t))) {
+      const hour = ((+m[1]) % 12) + (m[2] === 'PM' ? 12 : 0)
+      return String(hour).padStart(2, '0') + ':00'
+    }
     // «Daily hours: 5:00 of 5:00 remaining»
     if ((m = /^Daily hours: (\d+:\d+) of (\d+:\d+) remaining$/.exec(t))) {
       return 'Часы на сегодня: осталось ' + m[1] + ' из ' + m[2]
@@ -606,6 +723,38 @@ function injectTranslator(DICT, OPTS) {
           textNode.nodeValue = plural(count, 'День подряд!', 'Дня подряд!', 'Дней подряд!')
           continue
         }
+      }
+      // Бейдж нового компаньона: общий ключ «New» переводится как «Создать»,
+      // а здесь нужен бейдж «Новое».
+      if (raw.trim() === 'New' && textNode.parentNode &&
+          textNode.parentNode.classList &&
+          textNode.parentNode.classList.contains('companions-new')) {
+        const lead = /^\s*/.exec(raw)[0]
+        const trail = /\s*$/.exec(raw)[0]
+        textNode.nodeValue = lead + 'Новое' + trail
+        continue
+      }
+      // Кнопка «Open» в задании Product Hunt. Общий ключ «Open» не вводим,
+      // чтобы не переводить им статусы вроде Open → «Открыть».
+      if (raw.trim() === 'Open' && textNode.parentNode &&
+          typeof textNode.parentNode.closest === 'function' &&
+          textNode.parentNode.closest('ul.xp-earn')) {
+        const lead = /^\s*/.exec(raw)[0]
+        const trail = /\s*$/.exec(raw)[0]
+        textNode.nodeValue = lead + 'Открыть' + trail
+        continue
+      }
+      // Статус хука в списке: «New» / «Changed».
+      if ((raw.trim() === 'New' || raw.trim() === 'Changed') && textNode.parentNode &&
+          textNode.parentNode.classList &&
+          textNode.parentNode.classList.contains('fb-art-badge') &&
+          textNode.parentNode.parentNode &&
+          textNode.parentNode.parentNode.classList &&
+          textNode.parentNode.parentNode.classList.contains('hooks-settings-badges')) {
+        const lead = /^\s*/.exec(raw)[0]
+        const trail = /\s*$/.exec(raw)[0]
+        textNode.nodeValue = lead + (raw.trim() === 'New' ? 'Новое' : 'Изменено') + trail
+        continue
       }
       const translated = translate(raw)
       if (translated === null) {
